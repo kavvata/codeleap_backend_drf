@@ -1,12 +1,11 @@
 from typing import Optional
-from django.shortcuts import render
+
 from rest_framework import status
 from rest_framework.generics import get_object_or_404
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-import careers
 from careers.models import CareerPost
 from careers.serializers import CareerPostPatchSerializer, CareerPostSerializer
 
@@ -37,16 +36,19 @@ class CareerPostView(APIView):
     def patch(self, request: Request, id: int):
         post = get_object_or_404(CareerPost, pk=id)
 
-        update_data = CareerPostPatchSerializer(data=request.data).data
+        update_serializer = CareerPostPatchSerializer(data=request.data)
 
-        post.title = update_data.get("title")
-        post.content = update_data.get("content")
-        post.save()
-        post.refresh_from_db()
+        if update_serializer.is_valid():
+            update_data = update_serializer.data
+            post.title = update_data.get("title")
+            post.content = update_data.get("content")
+            post.save()
+            post.refresh_from_db()
 
-        serializer = CareerPostSerializer(post)
+            serializer = CareerPostSerializer(post)
+            return Response(serializer.data, status.HTTP_200_OK)
 
-        return Response(serializer.data, status.HTTP_200_OK)
+        return Response({}, status.HTTP_400_BAD_REQUEST)
 
     def delete(self, request: Request, id: int):
         post = get_object_or_404(CareerPost, pk=id)
