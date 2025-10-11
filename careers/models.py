@@ -16,7 +16,7 @@ class CareerPost(models.Model):
         null=False,
         blank=False,
     )
-    created_time = models.DateField(
+    created_datetime = models.DateTimeField(
         auto_now_add=True,
         null=False,
         blank=False,
