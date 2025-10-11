@@ -37,6 +37,7 @@ INTERNAL_IPS = [
 
 
 INSTALLED_APPS = [
+    "careers.apps.CareersConfig",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
