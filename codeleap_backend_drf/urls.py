@@ -23,7 +23,7 @@ from careers import views
 
 urlpatterns = [
     path("careers/", views.CareerPostView.as_view(), name="careers_endpoint"),
-    path("careers/<int:id>", views.CareerPostView.as_view(), name="careers_endpoint"),
+    path("careers/<int:id>/", views.CareerPostView.as_view(), name="careers_endpoint"),
     path("admin/", admin.site.urls),
     path("api-auth/", include("rest_framework.urls")),
 ]
