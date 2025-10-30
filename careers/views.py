@@ -1,3 +1,4 @@
+import json
 from typing import Optional
 
 from rest_framework import status
@@ -54,4 +55,4 @@ class CareerPostView(APIView):
         post = get_object_or_404(CareerPost, pk=id)
         post.delete()
 
-        return Response({}, status.HTTP_204_NO_CONTENT)
+        return Response(None, status.HTTP_204_NO_CONTENT)
