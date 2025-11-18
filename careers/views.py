@@ -1,4 +1,3 @@
-import json
 from typing import Optional
 
 from rest_framework import status
@@ -6,6 +5,7 @@ from rest_framework.generics import get_object_or_404
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework import viewsets as vs
 
 from careers.models import CareerPost
 from careers.serializers import CareerPostPatchSerializer, CareerPostSerializer
@@ -56,3 +56,8 @@ class CareerPostView(APIView):
         post.delete()
 
         return Response(None, status.HTTP_204_NO_CONTENT)
+
+
+class CareerPostViewset(vs.ModelViewSet):
+    queryset = CareerPost.objects.all()
+    serializer_class = CareerPostSerializer
