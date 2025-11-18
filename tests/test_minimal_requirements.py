@@ -1,6 +1,6 @@
 import pytest
 import json
-from django.urls import reverse_lazy
+from django.urls import reverse
 from rest_framework import status
 
 
@@ -24,7 +24,7 @@ class TestCareersAPI:
     @pytest.fixture
     def create_post(self, client, sample_post_data):
         response = client.post(
-            reverse_lazy("careers_endpoint"),
+            reverse("career-list"),
             data=json.dumps(sample_post_data),
             content_type="application/json",
         )
@@ -32,7 +32,7 @@ class TestCareersAPI:
 
     def test_create_post_success(self, client, sample_post_data):
         response = client.post(
-            reverse_lazy("careers_endpoint"),
+            reverse("career-list"),
             data=json.dumps(sample_post_data),
             content_type="application/json",
         )
@@ -52,7 +52,7 @@ class TestCareersAPI:
         incomplete_data = {"username": "testuser"}
 
         response = client.post(
-            reverse_lazy("careers_endpoint"),
+            reverse("career-list"),
             data=json.dumps(incomplete_data),
             content_type="application/json",
         )
@@ -63,7 +63,7 @@ class TestCareersAPI:
         invalid_data = {"username": 123, "title": 456, "content": 789}
 
         response = client.post(
-            reverse_lazy("careers_endpoint"),
+            reverse("career-list"),
             data=json.dumps(invalid_data),
             content_type="application/json",
         )
@@ -74,7 +74,7 @@ class TestCareersAPI:
         ]
 
     def test_get_posts_list(self, client, create_post):
-        response = client.get(reverse_lazy("careers_endpoint"))
+        response = client.get(reverse("career-list"))
 
         assert response.status_code == status.HTTP_200_OK
         posts = response.json()
@@ -96,7 +96,7 @@ class TestCareersAPI:
             assert isinstance(post["content"], str)
 
     def test_get_empty_posts_list(self, client):
-        response = client.get(reverse_lazy("careers_endpoint"))
+        response = client.get(reverse("career-list"))
 
         assert response.status_code == status.HTTP_200_OK
         posts = response.json()
@@ -109,12 +109,13 @@ class TestCareersAPI:
         post_id = create_response.json()["id"]
 
         response = client.patch(
-            reverse_lazy("careers_endpoint", kwargs={"id": post_id}),
+            reverse("career-detail", kwargs={"pk": post_id}),
             data=json.dumps(sample_updated_data),
             content_type="application/json",
         )
 
         assert response.status_code == status.HTTP_200_OK
+        print(response.json())
         updated_post = response.json()
 
         assert updated_post["title"] == sample_updated_data["title"]
@@ -139,7 +140,7 @@ class TestCareersAPI:
         }
 
         response = client.patch(
-            reverse_lazy("careers_endpoint", kwargs={"id": post_id}),
+            reverse("career-detail", kwargs={"pk": post_id}),
             data=json.dumps(update_data_with_immutable),
             content_type="application/json",
         )
@@ -156,7 +157,7 @@ class TestCareersAPI:
 
     def test_update_nonexistent_post(self, client, sample_updated_data):
         response = client.patch(
-            reverse_lazy("careers_endpoint", kwargs={"id": 99999}),
+            reverse("career-detail", kwargs={"pk": 99999}),
             data=json.dumps(sample_updated_data),
             content_type="application/json",
         )
@@ -167,25 +168,21 @@ class TestCareersAPI:
         create_response = create_post
         post_id = create_response.json()["id"]
 
-        response = client.delete(
-            reverse_lazy("careers_endpoint", kwargs={"id": post_id})
-        )
+        response = client.delete(reverse("career-detail", kwargs={"pk": post_id}))
 
         assert response.status_code == status.HTTP_204_NO_CONTENT
 
-        get_response = client.get(
-            reverse_lazy("careers_endpoint", kwargs={"id": post_id})
-        )
+        get_response = client.get(reverse("career-detail", kwargs={"pk": post_id}))
         assert get_response.status_code == status.HTTP_404_NOT_FOUND
 
     def test_delete_nonexistent_post(self, client):
-        response = client.delete(reverse_lazy("careers_endpoint", kwargs={"id": 99999}))
+        response = client.delete(reverse("career-detail", kwargs={"pk": 99999}))
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
     def test_post_data_structure(self, client, sample_post_data):
         response = client.post(
-            reverse_lazy("careers_endpoint"),
+            reverse("career-list"),  # Fixed: was career-detail, should be career-list
             data=json.dumps(sample_post_data),
             content_type="application/json",
         )
@@ -207,13 +204,29 @@ class TestCareersAPI:
                 f"Field {field} should be {field_type}"
             )
 
+    def test_retrieve_single_post(self, client, create_post):
+        """Test retrieving a single post by ID"""
+        create_response = create_post
+        post_id = create_response.json()["id"]
+
+        response = client.get(reverse("career-detail", kwargs={"pk": post_id}))
+
+        assert response.status_code == status.HTTP_200_OK
+        post = response.json()
+
+        assert post["id"] == post_id
+        assert "username" in post
+        assert "title" in post
+        assert "content" in post
+        assert "created_datetime" in post
+
 
 @pytest.mark.django_db
 class TestCareersAPIPagination:
     def test_multiple_posts_retrieval(self, client):
         for i in range(3):
             client.post(
-                reverse_lazy("careers_endpoint"),
+                reverse("career-list"),
                 data=json.dumps(
                     {
                         "username": f"user{i}",
@@ -224,7 +237,7 @@ class TestCareersAPIPagination:
                 content_type="application/json",
             )
 
-        response = client.get(reverse_lazy("careers_endpoint"))
+        response = client.get(reverse("career-list"))
 
         assert response.status_code == status.HTTP_200_OK
         posts = response.json()
